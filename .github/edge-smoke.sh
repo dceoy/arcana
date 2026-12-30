@@ -45,6 +45,7 @@ expect 415 '*unsupported_media_type*' -H "$auth" -H 'content-type: text/plain' -
 expect 413 '*payload_too_large*' -H "$auth" -H "$type" -d '"0123456789abcdef"' "$route"
 expect 413 '*payload_too_large*' -H "$auth" -H "$type" -H 'transfer-encoding: chunked' -d '"0123456789abcdef"' "$route"
 grep -q '"event":"ingress_accepted"' "$log"
+grep '"event":"ingress_rejected"' "$log" | grep '"error_code":"unauthorized"' | grep -q '"route_id":"bearer"'
 if grep -qE 'new-token|synthetic-mac' "$log"; then
   echo 'credentials leaked into the Worker log'
   exit 1

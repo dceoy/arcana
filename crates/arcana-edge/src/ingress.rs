@@ -75,7 +75,7 @@ pub enum Admission<'c> {
 
 pub struct Admitted<'c> {
     config: &'c EdgeConfig,
-    pub route_id: &'c str,
+    route_id: &'c str,
     route: &'c Route,
     mac_key: String,
     secrets: Vec<String>,
@@ -89,6 +89,13 @@ pub struct Admitted<'c> {
 pub struct Sealed {
     pub delivery_id: String,
     pub envelope: String,
+}
+
+/// The configured route that a request path names exactly.
+pub fn find_route<'c>(config: &'c EdgeConfig, path: &str) -> Option<(&'c str, &'c Route)> {
+    let id = path.strip_prefix("/v1/routes/")?;
+    let (id, route) = config.routes.get_key_value(id)?;
+    Some((id, route))
 }
 
 /// Steps E0-E7.
@@ -113,11 +120,7 @@ pub fn admit<'c>(
             _ => Err(method_not_allowed("GET")),
         };
     }
-    let (route_id, route) = head
-        .path
-        .strip_prefix("/v1/routes/")
-        .and_then(|id| config.routes.get_key_value(id))
-        .ok_or(NOT_FOUND)?;
+    let (route_id, route) = find_route(config, head.path).ok_or(NOT_FOUND)?;
 
     if head.method != "POST" {
         return Err(method_not_allowed("POST"));

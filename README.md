@@ -34,6 +34,9 @@ Use [`fixtures/edge.ci.toml`](fixtures/edge.ci.toml) and
 binding or environment variable name and never contain them. Keep real configurations in a private
 repository.
 
+The edge fixture sets unrealistically small limits for tests. Remove `max_body_bytes`,
+`max_forwarded_headers` and `max_forwarded_header_bytes` from your copy to get the defaults.
+
 ```sh
 arcana-agent validate --edge-config /path/to/edge.toml
 arcana-agent validate --config /path/to/agent.toml

@@ -14,7 +14,8 @@ use worker::{
 };
 
 use crate::ingress::{
-    admit, Admission, Admitted, Bindings, Head, Rejection, BAD_REQUEST, INTERNAL, UNAVAILABLE,
+    admit, find_route, Admission, Admitted, Bindings, Head, Rejection, BAD_REQUEST, INTERNAL,
+    UNAVAILABLE,
 };
 
 /// Parsed once per isolate.
@@ -55,8 +56,13 @@ async fn handle(
     route_id: &mut Option<&'static str>,
 ) -> std::result::Result<Outcome, Rejection> {
     let url = request.url().map_err(|_| BAD_REQUEST)?;
+    let config = CONFIG.as_ref();
+    // Looked up first so that a rejection is still attributed to the route it names.
+    *route_id = config
+        .and_then(|config| find_route(config, url.path()))
+        .map(|(id, _)| id);
     let admission = admit(
-        CONFIG.as_ref(),
+        config,
         env,
         &Head {
             scheme: url.scheme(),
@@ -69,7 +75,6 @@ async fn handle(
     let Admission::Ingress(admitted) = admission else {
         return Ok(Outcome::Healthy);
     };
-    *route_id = Some(admitted.route_id);
 
     let body = read_body(request, &admitted).await?;
     let mut random = [0; 10];

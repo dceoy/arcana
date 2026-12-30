@@ -1,4 +1,5 @@
-# Synthetic configuration used by CI builds and tests.
+# Synthetic configuration used by CI builds and tests. The size limits are far below the defaults;
+# remove them when using this file as a template.
 envelope_mac_secret_binding = "ENVELOPE_MAC_KEY"
 max_forwarded_headers = 2
 max_forwarded_header_bytes = 64

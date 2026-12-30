@@ -87,5 +87,6 @@ async fn run(path: &str) -> Result<(), String> {
         }
     });
     agent.run().await;
-    Ok(())
+    // Returning would wait for any DNS lookup still blocked beyond the drain deadline.
+    std::process::exit(0);
 }
