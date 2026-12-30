@@ -1,0 +1,14 @@
+# Sanitized example. Set ARCANA_EDGE_CONFIG to the absolute path of the real edge.toml when building.
+name = "arcana-edge"
+main = "build/index.js"
+compatibility_date = "2026-12-01"
+# Every public hostname needs rate limiting, so none is enabled by default.
+workers_dev = false
+preview_urls = false
+
+[build]
+command = "worker-build --release"
+
+[[queues.producers]]
+binding = "ARCANA_PRIMARY_QUEUE"
+queue = "arcana-primary"

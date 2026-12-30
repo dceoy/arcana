@@ -1,0 +1,19 @@
+# Synthetic configuration used by CI builds and tests.
+envelope_mac_secret_binding = "ENVELOPE_MAC_KEY"
+max_forwarded_headers = 2
+max_forwarded_header_bytes = 64
+
+[routes.bearer]
+max_body_bytes = 16
+forward_headers = ["x-event-type", "x-a", "x-b"]
+idempotency_key_header = "x-event-id"
+allowed_content_types = ["application/json"]
+auth = { type = "bearer", secret_bindings = ["BEARER_OLD", "BEARER_NEW"] }
+
+[routes.signed]
+auth = { type = "hmac_sha256", secret_bindings = ["SIGNED_KEY"], signature_header = "x-signature", signature_prefix = "sha256=", encoding = "hex", timestamp_header = "x-timestamp" }
+
+[routes.body-signed]
+max_body_bytes = 78750
+forward_headers = ["x-event-type"]
+auth = { type = "hmac_sha256", secret_bindings = ["BODY_SIGNED_KEY"], signature_header = "x-signature", encoding = "base64" }
