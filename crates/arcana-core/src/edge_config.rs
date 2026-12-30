@@ -4,7 +4,9 @@ use std::collections::BTreeMap;
 
 use serde::Deserialize;
 
-use crate::config::{all_unique, check, check_caller_header, check_forward_headers, from_toml, is_reference};
+use crate::config::{
+    all_unique, check, check_caller_header, check_forward_headers, from_toml, is_reference,
+};
 use crate::{envelope, headers};
 
 pub const PRIMARY_QUEUE_BINDING: &str = "ARCANA_PRIMARY_QUEUE";
@@ -83,9 +85,10 @@ pub const DEFAULT_CLOCK_SKEW_SECS: u64 = 300;
 impl Auth {
     pub fn secret_bindings(&self) -> &[String] {
         match self {
-            Auth::Bearer { secret_bindings } | Auth::HmacSha256 { secret_bindings, .. } => {
-                secret_bindings
-            }
+            Auth::Bearer { secret_bindings }
+            | Auth::HmacSha256 {
+                secret_bindings, ..
+            } => secret_bindings,
         }
     }
 }
@@ -121,7 +124,11 @@ impl EdgeConfig {
         )?;
         check(!self.routes.is_empty(), "routes", "must not be empty")?;
         for (id, route) in &self.routes {
-            check(headers::is_route_id(id), "routes", "contains an invalid route ID")?;
+            check(
+                headers::is_route_id(id),
+                "routes",
+                "contains an invalid route ID",
+            )?;
             route.validate(&format!("routes.{id}"), self)?;
         }
         check(
@@ -176,9 +183,8 @@ impl Route {
                 "must be 0..=64 visible ASCII bytes without commas",
             )?;
             check(
-                max_clock_skew_secs.is_none_or(|skew| {
-                    timestamp_header.is_some() && (1..=3_600).contains(&skew)
-                }),
+                max_clock_skew_secs
+                    .is_none_or(|skew| timestamp_header.is_some() && (1..=3_600).contains(&skew)),
                 format!("{path}.auth.max_clock_skew_secs"),
                 "must be within 1..=3600 and requires timestamp_header",
             )?;
@@ -200,7 +206,11 @@ impl Route {
 
         let bindings = self.auth.secret_bindings();
         let path = format!("{path}.auth.secret_bindings");
-        check((1..=2).contains(&bindings.len()), &path, "must hold 1..=2 names")?;
+        check(
+            (1..=2).contains(&bindings.len()),
+            &path,
+            "must hold 1..=2 names",
+        )?;
         for (i, name) in bindings.iter().enumerate() {
             check(
                 is_reference(name)
@@ -240,37 +250,106 @@ auth = { type = "bearer", secret_bindings = ["B1"] }
     #[test]
     fn invalid_configs_name_the_field_but_not_the_value() {
         for (from, to, path) in [
-            ("\"MAC\"", "\"ARCANA_PRIMARY_QUEUE\"", "envelope_mac_secret_binding"),
+            (
+                "\"MAC\"",
+                "\"ARCANA_PRIMARY_QUEUE\"",
+                "envelope_mac_secret_binding",
+            ),
             ("\"MAC\"", "\"mac\"", "envelope_mac_secret_binding"),
             ("\"MAC\"", "\"B1\"", "routes.b.auth.secret_bindings[0]"),
             ("[\"B1\"]", "[\"A2\"]", "routes.*.auth.secret_bindings"),
             ("[\"B1\"]", "[]", "routes.b.auth.secret_bindings"),
-            ("[\"B1\"]", "[\"B1\", \"B2\", \"B3\"]", "routes.b.auth.secret_bindings"),
+            (
+                "[\"B1\"]",
+                "[\"B1\", \"B2\", \"B3\"]",
+                "routes.b.auth.secret_bindings",
+            ),
             ("[\"B1\"]", "[\"B1\"], encoding = \"hex\"", "invalid TOML"),
-            ("\"MAC\"", "\"MAC\"\nmax_envelope_bytes = 115001", "max_envelope_bytes"),
-            ("\"MAC\"", "\"MAC\"\nmax_envelope_bytes = 97383", "routes.a.max_body_bytes"),
-            ("\"MAC\"", "\"MAC\"\nmax_forwarded_headers = 65", "max_forwarded_headers"),
+            (
+                "\"MAC\"",
+                "\"MAC\"\nmax_envelope_bytes = 115001",
+                "max_envelope_bytes",
+            ),
+            (
+                "\"MAC\"",
+                "\"MAC\"\nmax_envelope_bytes = 97383",
+                "routes.a.max_body_bytes",
+            ),
+            (
+                "\"MAC\"",
+                "\"MAC\"\nmax_forwarded_headers = 65",
+                "max_forwarded_headers",
+            ),
             ("\"MAC\"", "\"MAC\"\nunknown = 1", "line 3"),
             ("[routes.b]", "[routes.a]", "invalid TOML"),
             ("[routes.b]", "[routes.B]", "routes"),
-            ("[routes.b]", "[routes.b]\nmax_body_bytes = 78751", "routes.b.max_body_bytes"),
-            ("[\"x-event-type\"]", "[\"X-Event-Type\"]", "routes.a.forward_headers[0]"),
-            ("[\"x-event-type\"]", "[\"cookie\"]", "routes.a.forward_headers[0]"),
-            ("[\"x-event-type\"]", "[\"x-a\", \"x-a\"]", "routes.a.forward_headers"),
-            ("[\"x-event-type\"]", "[\"x-sig\"]", "routes.a.auth.signature_header"),
+            (
+                "[routes.b]",
+                "[routes.b]\nmax_body_bytes = 78751",
+                "routes.b.max_body_bytes",
+            ),
+            (
+                "[\"x-event-type\"]",
+                "[\"X-Event-Type\"]",
+                "routes.a.forward_headers[0]",
+            ),
+            (
+                "[\"x-event-type\"]",
+                "[\"cookie\"]",
+                "routes.a.forward_headers[0]",
+            ),
+            (
+                "[\"x-event-type\"]",
+                "[\"x-a\", \"x-a\"]",
+                "routes.a.forward_headers",
+            ),
+            (
+                "[\"x-event-type\"]",
+                "[\"x-sig\"]",
+                "routes.a.auth.signature_header",
+            ),
             ("\"x-event-id\"", "\"x-ts\"", "routes.a"),
-            ("\"x-event-id\"", "\"content-type\"", "routes.a.idempotency_key_header"),
-            ("\"application/json\"", "\"application/*\"", "routes.a.allowed_content_types[0]"),
-            ("\"application/json\"", "\"text/plain; a=b\"", "routes.a.allowed_content_types[0]"),
-            (", timestamp_header = \"x-ts\"", ", max_clock_skew_secs = 5", "routes.a.auth.max_clock_skew_secs"),
-            ("encoding = \"hex\"", "encoding = \"base64url\"", "invalid TOML"),
-            ("encoding = \"hex\"", "encoding = \"hex\", signature_prefix = \"a,\"", "routes.a.auth.signature_prefix"),
+            (
+                "\"x-event-id\"",
+                "\"content-type\"",
+                "routes.a.idempotency_key_header",
+            ),
+            (
+                "\"application/json\"",
+                "\"application/*\"",
+                "routes.a.allowed_content_types[0]",
+            ),
+            (
+                "\"application/json\"",
+                "\"text/plain; a=b\"",
+                "routes.a.allowed_content_types[0]",
+            ),
+            (
+                ", timestamp_header = \"x-ts\"",
+                ", max_clock_skew_secs = 5",
+                "routes.a.auth.max_clock_skew_secs",
+            ),
+            (
+                "encoding = \"hex\"",
+                "encoding = \"base64url\"",
+                "invalid TOML",
+            ),
+            (
+                "encoding = \"hex\"",
+                "encoding = \"hex\", signature_prefix = \"a,\"",
+                "routes.a.auth.signature_prefix",
+            ),
         ] {
             let source = VALID.replacen(from, to, 1);
             assert_ne!(source, VALID, "{from}");
-            let error = EdgeConfig::parse(&source).err().unwrap_or_else(|| panic!("{to}"));
+            let error = EdgeConfig::parse(&source)
+                .err()
+                .unwrap_or_else(|| panic!("{to}"));
             assert!(error.contains(path), "{to}: {error}");
-            assert!(!error.contains("B1") && !error.contains("cookie"), "{error}");
+            assert!(
+                !error.contains("B1") && !error.contains("cookie"),
+                "{error}"
+            );
         }
     }
 }

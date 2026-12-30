@@ -86,10 +86,22 @@ fn malformed_and_unknown_versions() {
         ("\"version\":1", "\"version\":2,\"new\":{}", UnknownVersion),
         ("\"version\":1", "\"version\":1.0", MalformedEnvelope),
         ("\"version\":1", "\"version\":\"1\"", MalformedEnvelope),
-        ("\"version\":1", "\"version\":2,\"n\":18446744073709551616", MalformedEnvelope),
-        ("\"version\":1", "\"version\":1,\"v\\u0065rsion\":2", MalformedEnvelope),
+        (
+            "\"version\":1",
+            "\"version\":2,\"n\":18446744073709551616",
+            MalformedEnvelope,
+        ),
+        (
+            "\"version\":1",
+            "\"version\":1,\"v\\u0065rsion\":2",
+            MalformedEnvelope,
+        ),
         (",\"version\":1", "", MalformedEnvelope),
-        ("\"version\":1", "\"version\":1,\"extra\":null", MalformedEnvelope),
+        (
+            "\"version\":1",
+            "\"version\":1,\"extra\":null",
+            MalformedEnvelope,
+        ),
         ("invoice.paid", "\\ud800", MalformedEnvelope),
         ("invoice.paid", "caf\u{e9}", MalformedEnvelope),
         ("x-event-type", "X-Event-Type", MalformedEnvelope),
@@ -101,7 +113,11 @@ fn malformed_and_unknown_versions() {
         ("MTIzIn0=", "MTIzIn0", MalformedEnvelope),
         ("MTIzIn0=", "MTIzIn1=", MalformedEnvelope),
         ("c8312cdf", "C8312CDF", MalformedEnvelope),
-        ("{\"x-event-type\":\"invoice.paid\"}", "[]", MalformedEnvelope),
+        (
+            "{\"x-event-type\":\"invoice.paid\"}",
+            "[]",
+            MalformedEnvelope,
+        ),
     ] {
         let text = ENVELOPE.replacen(from, to, 1);
         assert_ne!(text, ENVELOPE, "{from}");
@@ -117,7 +133,9 @@ fn malformed_and_unknown_versions() {
 fn policy_limits_precede_the_mac_verdict_but_report_it() {
     let headers = |count: usize, len: usize| {
         move |e: &mut Envelope| {
-            e.headers = (0..count).map(|i| (format!("x{i:03}"), "v".repeat(len))).collect();
+            e.headers = (0..count)
+                .map(|i| (format!("x{i:03}"), "v".repeat(len)))
+                .collect();
         }
     };
     let content_type = |len: usize| {
@@ -125,7 +143,10 @@ fn policy_limits_precede_the_mac_verdict_but_report_it() {
     };
     assert_eq!(refusal(signed(content_type(1_024)).as_bytes()), None);
     assert_eq!(refusal(signed(headers(64, 124)).as_bytes()), None);
-    assert_eq!(refusal(signed(|e| e.body = vec![0; MAX_BODY_BYTES]).as_bytes()), None);
+    assert_eq!(
+        refusal(signed(|e| e.body = vec![0; MAX_BODY_BYTES]).as_bytes()),
+        None
+    );
     let padded = format!("{ENVELOPE}{}", " ".repeat(MAX_ENVELOPE_BYTES));
     for text in [
         signed(content_type(1_025)),
@@ -157,7 +178,11 @@ fn dlq_records_preserve_what_fits() {
         e.body = vec![0; MAX_BODY_BYTES];
         e.headers = [("x".to_string(), "\\".repeat(4_800))].into();
     });
-    assert!((114_000..=MAX_ENVELOPE_BYTES).contains(&largest.len()), "{}", largest.len());
+    assert!(
+        (114_000..=MAX_ENVELOPE_BYTES).contains(&largest.len()),
+        "{}",
+        largest.len()
+    );
     let envelope = Envelope::open(largest.as_bytes(), &keys()).ok().unwrap();
     let reason = Reason::DownstreamRequestBuildError;
     let kept = record(&failure(reason), Some(&envelope), largest.as_bytes());
@@ -178,7 +203,10 @@ fn dlq_records_preserve_what_fits() {
         assert_eq!(field(&raw, "envelope"), Value::Null);
         assert_eq!(field(&raw, "raw_body_truncated"), Value::Bool(truncated));
         assert_eq!(field(&raw, "original_size_bytes"), Value::Int(size as i128));
-        assert_eq!(field(&raw, "raw_body_base64").as_str().unwrap().len(), base64_len);
+        assert_eq!(
+            field(&raw, "raw_body_base64").as_str().unwrap().len(),
+            base64_len
+        );
         assert_eq!(
             field(&raw, "raw_body_sha256").as_str().unwrap(),
             arcana_core::auth::sha256_hex(&payload)

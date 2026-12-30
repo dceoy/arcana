@@ -228,7 +228,8 @@ fn earliest_failure_wins() {
             c.headers.insert("x-a".into(), "v".into());
         }),
         ((415, "unsupported_media_type"), |c| {
-            c.headers.insert("content-encoding".into(), "Identity".into());
+            c.headers
+                .insert("content-encoding".into(), "Identity".into());
         }),
         ((401, "unauthorized"), |c| {
             c.headers
@@ -277,7 +278,11 @@ fn media_types_and_bearer_credentials() {
     let unauthorized = (401, "unauthorized");
     for (name, value, expected) in [
         ("content-type", "text/plain", unsupported),
-        ("content-type", "application/json, application/json", unsupported),
+        (
+            "content-type",
+            "application/json, application/json",
+            unsupported,
+        ),
         ("content-encoding", "identity, identity", unsupported),
         ("content-encoding", "", unsupported),
         ("authorization", "bearer new-token", unauthorized),
@@ -291,7 +296,10 @@ fn media_types_and_bearer_credentials() {
         assert_eq!(bearer().header(name, value).rejected(), expected, "{value}");
     }
     let long = format!("application/json; a={}", "b".repeat(1_005));
-    assert_eq!(bearer().header("content-type", &long).rejected(), unsupported);
+    assert_eq!(
+        bearer().header("content-type", &long).rejected(),
+        unsupported
+    );
     assert_eq!(bearer().without("content-type").rejected(), unsupported);
     assert_eq!(bearer().without("authorization").rejected(), unauthorized);
     // Syntax is checked even when a route allows every type.
@@ -364,7 +372,9 @@ fn body_only_hmac() {
     let envelope = request.header("content-type", "image/png").envelope();
     assert_eq!(envelope.content_type.as_deref(), Some("image/png"));
     // Unsigned metadata does not affect authentication; this replay risk is accepted by contract.
-    body_signed(b"x").header("x-event-type", "changed").envelope();
+    body_signed(b"x")
+        .header("x-event-type", "changed")
+        .envelope();
 
     let cross_route = body_signed(b"x");
     let cross_route = Call {

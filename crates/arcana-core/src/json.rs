@@ -322,7 +322,10 @@ mod tests {
     #[test]
     fn accepts_and_canonicalizes() {
         for (input, canonical) in [
-            (r#" { "b" : 1 , "a" : [ true , null ] } "#, r#"{"a":[true,null],"b":1}"#),
+            (
+                r#" { "b" : 1 , "a" : [ true , null ] } "#,
+                r#"{"a":[true,null],"b":1}"#,
+            ),
             (r#""\u00e9\ud83d\ude00\/\n""#, "\"é😀/\\u000a\""),
             ("18446744073709551615", "18446744073709551615"),
             ("-9223372036854775808", "-9223372036854775808"),
@@ -336,9 +339,25 @@ mod tests {
     #[test]
     fn rejects_invalid_documents() {
         for input in [
-            "", "{", "[1,]", "{\"a\":1,}", "01", "1.", "-", "+1", "1e", "1e999", "nul", "[1] 2",
-            "18446744073709551616", "-9223372036854775809", "\"\u{1}\"", r#""\x""#, r#""\u12g4""#,
-            r#"{"\ud800":1}"#, "'a'",
+            "",
+            "{",
+            "[1,]",
+            "{\"a\":1,}",
+            "01",
+            "1.",
+            "-",
+            "+1",
+            "1e",
+            "1e999",
+            "nul",
+            "[1] 2",
+            "18446744073709551616",
+            "-9223372036854775809",
+            "\"\u{1}\"",
+            r#""\x""#,
+            r#""\u12g4""#,
+            r#"{"\ud800":1}"#,
+            "'a'",
         ] {
             assert_eq!(parse(input.as_bytes(), 32), None, "{input}");
         }
@@ -355,7 +374,11 @@ mod tests {
             (r#"["\udc00\ud800"]"#, false),
             (r#"["\ud800\ud83d\ude00"]"#, false),
         ] {
-            assert_eq!(parse(input.as_bytes(), 32).unwrap().is_strict(), strict, "{input}");
+            assert_eq!(
+                parse(input.as_bytes(), 32).unwrap().is_strict(),
+                strict,
+                "{input}"
+            );
         }
     }
 

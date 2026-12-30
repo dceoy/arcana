@@ -1,0 +1,16 @@
+# Synthetic configuration used by tests. The names below are not real credentials.
+envelope_mac_secret_envs = ["ENVELOPE_MAC_KEY"]
+
+[queue]
+account_id = "synthetic-account"
+queue_id = "synthetic-primary"
+dlq_queue_id = "synthetic-dlq"
+api_token_env = "QUEUE_API_TOKEN"
+max_api_calls_per_sec = "1.6"
+max_retries = 10
+message_retention_secs = 345600
+
+[routes.billing-events]
+target_url = "https://billing.lan.internal/hooks"
+forward_headers = ["x-event-type", "x-tenant"]
+inject_headers_env = { Authorization = "BILLING_AUTHORIZATION", X-Tenant = "BILLING_TENANT" }

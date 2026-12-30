@@ -96,7 +96,10 @@ impl Envelope {
                 self.content_type.as_ref().map_or(Value::Null, Value::str),
             ),
             ("headers".into(), Value::Object(headers)),
-            ("body".into(), Value::Str(BASE64_STANDARD.encode(&self.body))),
+            (
+                "body".into(),
+                Value::Str(BASE64_STANDARD.encode(&self.body)),
+            ),
             ("mac".into(), Value::Str(hex(&self.mac))),
         ])
     }

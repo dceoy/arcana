@@ -80,7 +80,14 @@ pub fn uuid_v7(ms: u64, random: [u8; 10]) -> String {
     b[6] = 0x70 | (b[6] & 0x0F);
     b[8] = 0x80 | (b[8] & 0x3F);
     let h = crate::auth::hex(&b);
-    format!("{}-{}-{}-{}-{}", &h[..8], &h[8..12], &h[12..16], &h[16..20], &h[20..])
+    format!(
+        "{}-{}-{}-{}-{}",
+        &h[..8],
+        &h[8..12],
+        &h[12..16],
+        &h[16..20],
+        &h[20..]
+    )
 }
 
 /// Returns the embedded millisecond timestamp of a canonical lowercase UUIDv7.
@@ -106,18 +113,33 @@ pub fn parse_http_date(s: &str, now_ms: u64) -> Option<u64> {
     let month = |name: &str| MONTHS.iter().position(|m| *m == name).map(|i| i as i64 + 1);
     let time_at = |i: usize| Some((number(s, i, 2)?, number(s, i + 3, 2)?, number(s, i + 6, 2)?));
     let (year, mon, day, time) = match s.find(',') {
-        Some(3) => (number(s, 12, 4)?, month(s.get(8..11)?)?, number(s, 5, 2)?, time_at(17)?),
+        Some(3) => (
+            number(s, 12, 4)?,
+            month(s.get(8..11)?)?,
+            number(s, 5, 2)?,
+            time_at(17)?,
+        ),
         Some(c) => {
             let current = civil_from_days((now_ms / DAY_MS) as i64).0;
             let mut year = current - current % 100 + number(s, c + 9, 2)?;
             if year > current + 50 {
                 year -= 100;
             }
-            (year, month(s.get(c + 5..c + 8)?)?, number(s, c + 2, 2)?, time_at(c + 12)?)
+            (
+                year,
+                month(s.get(c + 5..c + 8)?)?,
+                number(s, c + 2, 2)?,
+                time_at(c + 12)?,
+            )
         }
         None => {
             let day = s.get(8..10)?.trim_start();
-            (number(s, 20, 4)?, month(s.get(4..7)?)?, number(day, 0, day.len())?, time_at(11)?)
+            (
+                number(s, 20, 4)?,
+                month(s.get(4..7)?)?,
+                number(day, 0, day.len())?,
+                time_at(11)?,
+            )
         }
     };
     let ms = epoch_ms((year, mon, day), time)?;

@@ -112,9 +112,7 @@ pub fn media_type(value: &str) -> Option<String> {
             // Trailing whitespace is not part of the field value grammar.
             return rest.is_empty().then(|| essence.to_ascii_lowercase());
         }
-        let parameter = after_ows
-            .strip_prefix(';')?
-            .trim_start_matches([' ', '\t']);
+        let parameter = after_ows.strip_prefix(';')?.trim_start_matches([' ', '\t']);
         rest = if parameter.is_empty() || parameter.starts_with(';') {
             parameter
         } else {

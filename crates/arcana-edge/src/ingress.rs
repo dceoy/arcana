@@ -46,8 +46,11 @@ pub const UNAVAILABLE: Rejection =
     rejection(503, "service_unavailable", "The service is unavailable");
 const NOT_FOUND: Rejection = rejection(404, "route_not_found", "The route does not exist");
 pub const BAD_REQUEST: Rejection = rejection(400, "bad_request", "The request is invalid");
-const HEADERS_TOO_LARGE: Rejection =
-    rejection(400, "headers_too_large", "The forwarded headers are too large");
+const HEADERS_TOO_LARGE: Rejection = rejection(
+    400,
+    "headers_too_large",
+    "The forwarded headers are too large",
+);
 const UNSUPPORTED_MEDIA: Rejection = rejection(
     415,
     "unsupported_media_type",
@@ -238,8 +241,7 @@ impl Admitted<'_> {
 
     /// Steps E9-E10.
     pub fn seal(self, body: Vec<u8>, now_ms: u64, random: [u8; 10]) -> Result<Sealed, Rejection> {
-        self.verify_signature(&body, now_ms)
-            .ok_or(UNAUTHORIZED)?;
+        self.verify_signature(&body, now_ms).ok_or(UNAUTHORIZED)?;
 
         let delivery_id = time::uuid_v7(now_ms, random);
         let mut envelope = Envelope {
