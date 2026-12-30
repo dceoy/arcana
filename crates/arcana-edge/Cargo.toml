@@ -21,3 +21,6 @@ worker = { version = "0.10", features = ["queue"] }
 
 [build-dependencies]
 arcana-core.workspace = true
+
+[lints]
+workspace = true

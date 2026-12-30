@@ -126,15 +126,15 @@ impl Agent {
         // linearize with the transport handoff or the first limiter enqueue.
         let prepared = match refusal {
             Some(reason) => Err(reason),
-            None => self
-                .prepare(job)
-                .ok_or(Reason::DownstreamRequestBuildError),
+            None => self.prepare(job).ok_or(Reason::DownstreamRequestBuildError),
         };
         if self.control.is_auth_stopped() {
             return Outcome::new(Some(Reason::AuthStopAbandoned));
         }
         if self.control.shutdown_deadline().is_some() {
-            return self.retry(job, Outcome::new(Some(Reason::ShutdownDrain)), 0).await;
+            return self
+                .retry(job, Outcome::new(Some(Reason::ShutdownDrain)), 0)
+                .await;
         }
         let (request, route) = match prepared {
             Ok(prepared) => prepared,
@@ -172,7 +172,8 @@ impl Agent {
             }
             None => self.settle_lease(job, outcome, Disposition::Ack).await,
             Some(reason) if is_transient(reason) => {
-                self.retry(job, outcome, self.downstream_delay(retry_after)).await
+                self.retry(job, outcome, self.downstream_delay(retry_after))
+                    .await
             }
             Some(_) => self.dead_letter(job, outcome).await,
         }

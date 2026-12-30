@@ -180,7 +180,10 @@ mod tests {
             let events = std::mem::take(&mut *lines.lock().unwrap());
             assert_eq!(events.len(), usize::from(reason.is_some()), "{events:?}");
             if let Some(reason) = reason {
-                assert!(events[0].contains(&format!("\"reason\":\"{reason}\"")), "{events:?}");
+                assert!(
+                    events[0].contains(&format!("\"reason\":\"{reason}\"")),
+                    "{events:?}"
+                );
             }
         };
         let second = Duration::from_secs(1);

@@ -153,10 +153,16 @@ pub fn load(
     let mut warnings = Vec::new();
     let mut routes = BTreeMap::new();
     for (id, route) in &file.routes {
-        check(headers::is_route_id(id), "routes", "contains an invalid route ID")?;
+        check(
+            headers::is_route_id(id),
+            "routes",
+            "contains an invalid route ID",
+        )?;
         let path = format!("routes.{id}");
         if route.allow_insecure_http && !route.inject_headers_env.is_empty() {
-            warnings.push(format!("{path}: injected credentials may travel over plain HTTP"));
+            warnings.push(format!(
+                "{path}: injected credentials may travel over plain HTTP"
+            ));
         }
         routes.insert(id.clone(), route.resolve(&path, env)?);
     }
@@ -188,7 +194,8 @@ pub fn load(
         "must be within the supported batch size",
     )?;
     let (deliveries, delays) = baseline.sizing_counts(queue.max_retries);
-    let max_delay = verified.max_delay(queue.retry_max_delay_secs, queue.retry_after_max_delay_secs);
+    let max_delay =
+        verified.max_delay(queue.retry_max_delay_secs, queue.retry_after_max_delay_secs);
     let full_retry_budget = delays
         .checked_mul(max_delay)
         .zip(deliveries.checked_mul(queue.visibility_timeout_secs))
@@ -296,8 +303,18 @@ impl File {
         check(!self.routes.is_empty(), "routes", "must not be empty")?;
         for (path, value, min, max) in [
             ("max_concurrency", self.max_concurrency, 1, 100),
-            ("drain_timeout_secs", self.drain_timeout_secs, 1, MAX_VISIBILITY_SECS),
-            ("ack_margin_secs", self.ack_margin_secs, 1, MAX_VISIBILITY_SECS),
+            (
+                "drain_timeout_secs",
+                self.drain_timeout_secs,
+                1,
+                MAX_VISIBILITY_SECS,
+            ),
+            (
+                "ack_margin_secs",
+                self.ack_margin_secs,
+                1,
+                MAX_VISIBILITY_SECS,
+            ),
             ("queue.api_timeout_secs", q.api_timeout_secs, 1, 60),
             ("queue.poll_interval_secs", q.poll_interval_secs, 1, 300),
             (
@@ -319,7 +336,12 @@ impl File {
                 60,
                 u64::MAX,
             ),
-            ("queue.retry_max_delay_secs", q.retry_max_delay_secs, 1, MAX_DELAY_SECS),
+            (
+                "queue.retry_max_delay_secs",
+                q.retry_max_delay_secs,
+                1,
+                MAX_DELAY_SECS,
+            ),
             (
                 "queue.retry_base_delay_secs",
                 q.retry_base_delay_secs,
@@ -352,7 +374,12 @@ impl File {
     /// overflow. Returns the spacing between Queue API calls.
     fn check_lease_and_drain(&self) -> Result<Duration, String> {
         let q = &self.queue;
-        let timeout = self.routes.values().map(|r| r.timeout_secs).max().unwrap_or(0);
+        let timeout = self
+            .routes
+            .values()
+            .map(|r| r.timeout_secs)
+            .max()
+            .unwrap_or(0);
         check(
             2 * q.api_timeout_secs <= self.ack_margin_secs,
             "ack_margin_secs",
@@ -407,9 +434,8 @@ fn call_interval_ms(cap: &str) -> Option<u64> {
         Some((whole, fraction)) => (whole, Some(fraction)),
         None => (cap, None),
     };
-    let digits = |s: &str, max: usize| {
-        (1..=max).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_digit())
-    };
+    let digits =
+        |s: &str, max: usize| (1..=max).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_digit());
     if !digits(whole, 4)
         || (whole.len() > 1 && whole.starts_with('0'))
         || fraction.is_some_and(|f| !digits(f, 6))

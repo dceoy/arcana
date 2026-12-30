@@ -117,9 +117,7 @@ fn is_escaped(s: &str, extra: &[u8]) -> bool {
     let is_hex = |i: usize| bytes.get(i).is_some_and(u8::is_ascii_hexdigit);
     bytes.iter().enumerate().all(|(i, b)| match b {
         b'%' => is_hex(i + 1) && is_hex(i + 2),
-        _ => {
-            b.is_ascii_alphanumeric() || b"-._~!$&'()*+,;=:@".contains(b) || extra.contains(b)
-        }
+        _ => b.is_ascii_alphanumeric() || b"-._~!$&'()*+,;=:@".contains(b) || extra.contains(b),
     })
 }
 
@@ -130,9 +128,24 @@ mod tests {
     #[test]
     fn accepts_canonical_urls() {
         for (url, host, port, path) in [
-            ("https://api.lan.internal/hooks/v1", "api.lan.internal", 443, "/hooks/v1"),
-            ("https://192.168.1.10:8443/ingest?env=prod", "192.168.1.10", 8443, "/ingest?env=prod"),
-            ("https://[2001:db8::1]/events", "2001:db8::1", 443, "/events"),
+            (
+                "https://api.lan.internal/hooks/v1",
+                "api.lan.internal",
+                443,
+                "/hooks/v1",
+            ),
+            (
+                "https://192.168.1.10:8443/ingest?env=prod",
+                "192.168.1.10",
+                8443,
+                "/ingest?env=prod",
+            ),
+            (
+                "https://[2001:db8::1]/events",
+                "2001:db8::1",
+                443,
+                "/events",
+            ),
             ("https://[2001:db8::1]:8443/", "2001:db8::1", 8443, "/"),
             ("http://a1/%2F?x=/?", "a1", 80, "/%2F?x=/?"),
         ] {

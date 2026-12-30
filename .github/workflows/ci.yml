@@ -32,6 +32,8 @@ jobs:
             run: cargo clippy --target wasm32-unknown-unknown -p arcana-core -p arcana-edge -- -D warnings
           - name: test
             run: cargo test --workspace --no-fail-fast
+          - name: validate-edge-config
+            run: cargo run -p arcana-agent -- validate --edge-config fixtures/edge.ci.toml
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,3 +41,14 @@ jobs:
           persist-credentials: false
       - run: rustup component add clippy rustfmt && rustup target add wasm32-unknown-unknown
       - run: .github/annotate.sh ${{ matrix.run }}
+
+  edge-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup target add wasm32-unknown-unknown
+      - run: cargo install worker-build --version '^0.10' --locked
+      - run: .github/annotate.sh .github/edge-smoke.sh

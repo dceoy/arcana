@@ -40,7 +40,8 @@ impl Control {
     }
 
     pub fn is_expired(&self) -> bool {
-        self.shutdown_deadline().is_some_and(|d| Instant::now() >= d)
+        self.shutdown_deadline()
+            .is_some_and(|d| Instant::now() >= d)
     }
 
     async fn wait(&self, done: impl FnMut(&State) -> bool) {

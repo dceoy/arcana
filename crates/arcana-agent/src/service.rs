@@ -165,10 +165,7 @@ impl Agent {
                     nullable(failure.http_status, |s| Value::Int(s.into())),
                 ),
                 ("failure_reason", Value::str(failure.reason.as_str())),
-                (
-                    "backoff_secs",
-                    nullable(backoff, |s| Value::Int(s.into())),
-                ),
+                ("backoff_secs", nullable(backoff, |s| Value::Int(s.into()))),
             ],
         );
     }

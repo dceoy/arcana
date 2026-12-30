@@ -86,7 +86,8 @@ impl Limiter {
         budget: Duration,
         deadline: impl Fn() -> Option<Instant>,
     ) -> Result<(), Instant> {
-        let fits = |at: Instant| deadline().is_none_or(|d| d.saturating_duration_since(at) >= budget);
+        let fits =
+            |at: Instant| deadline().is_none_or(|d| d.saturating_duration_since(at) >= budget);
         // Not queued yet, so that a delayed retry never blocks other callers.
         while Instant::now() < not_before {
             let changed = self.changed.notified();
@@ -173,7 +174,10 @@ mod tests {
                     .permit(priority, start, Duration::ZERO, || None)
                     .await
                     .unwrap();
-                order.lock().unwrap().push((name, start.elapsed().as_millis()));
+                order
+                    .lock()
+                    .unwrap()
+                    .push((name, start.elapsed().as_millis()));
             });
         }
         tasks.join_all().await;
@@ -197,9 +201,14 @@ mod tests {
         let limiter = Limiter::new(INTERVAL);
         let start = Instant::now();
         let permit = |not_before, budget, deadline: Option<Instant>| {
-            limiter.permit(Priority::FirstDisposition, not_before, budget, move || deadline)
+            limiter.permit(Priority::FirstDisposition, not_before, budget, move || {
+                deadline
+            })
         };
-        assert_eq!(permit(start, INTERVAL, Some(start + INTERVAL)).await, Ok(()));
+        assert_eq!(
+            permit(start, INTERVAL, Some(start + INTERVAL)).await,
+            Ok(())
+        );
         // The next slot is at 100 ms and leaves only 99 ms of a 100 ms budget.
         let result = permit(start, INTERVAL, Some(start + millis(199))).await;
         assert_eq!(result, Err(start + INTERVAL));
@@ -223,7 +232,9 @@ mod tests {
             async move {
                 let start = Instant::now();
                 let result = limiter
-                    .permit(Priority::Pull, start, INTERVAL, || *deadline.lock().unwrap())
+                    .permit(Priority::Pull, start, INTERVAL, || {
+                        *deadline.lock().unwrap()
+                    })
                     .await;
                 (result.is_err(), start.elapsed())
             }
