@@ -23,6 +23,7 @@ expect() {
   local status=$1 pattern=$2 response
   shift 2
   response=$(curl -ks -w '\n%{http_code}' "$@")
+  # shellcheck disable=SC2053 # $pattern is intentionally matched as a glob
   if [[ ${response##*$'\n'} != "$status" || ${response%$'\n'*} != $pattern ]]; then
     echo "expected $status $pattern for $*, got: $response"
     exit 1

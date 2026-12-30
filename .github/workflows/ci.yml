@@ -1,38 +1,47 @@
+---
 name: CI
-
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   pull_request:
-
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+  workflow_dispatch:
 permissions:
   contents: read
-
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-
+defaults:
+  run:
+    shell: bash -euo pipefail {0}
+    working-directory: .
 env:
   CARGO_TERM_COLOR: never
   ARCANA_EDGE_CONFIG: ${{ github.workspace }}/fixtures/edge.ci.toml
-
 jobs:
   rust-package-lint-and-scan:
     permissions:
       contents: read
       security-events: write
       pull-requests: write
-    uses: dceoy/gha-for-devops/.github/workflows/rust-package-lint-and-scan.yml@0d6fc0e0b876aa0f0b8cdec5c1218eafdf651280 # v2.7.2
+    uses: dceoy/gha-for-devops/.github/workflows/rust-package-lint-and-scan.yml@0d6fc0e0b876aa0f0b8cdec5c1218eafdf651280  # v2.7.2
     with:
       # The workflow-level env does not reach a reusable workflow, so Cargo sets ARCANA_EDGE_CONFIG for build.rs.
       clippy-args: >-
         --config env.ARCANA_EDGE_CONFIG.value="fixtures/edge.ci.toml"
         --config env.ARCANA_EDGE_CONFIG.relative=true
         --locked --workspace --all-targets -- -D warnings
-
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -45,19 +54,56 @@ jobs:
             run: cargo run --locked -p arcana-agent -- validate --edge-config fixtures/edge.ci.toml
     name: ${{ matrix.name }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - run: rustup component add clippy rustfmt && rustup target add wasm32-unknown-unknown
-      - run: .github/annotate.sh ${{ matrix.run }}
-
+      - name: Install Rust components and wasm target
+        run: rustup component add clippy rustfmt && rustup target add wasm32-unknown-unknown
+      - name: Run ${{ matrix.name }}
+        run: .github/annotate.sh ${{ matrix.run }}
   edge-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - run: rustup target add wasm32-unknown-unknown
-      - run: cargo install worker-build --version '^0.10' --locked
-      - run: .github/annotate.sh .github/edge-smoke.sh
+      - name: Install wasm target
+        run: rustup target add wasm32-unknown-unknown
+      - name: Install worker-build
+        run: cargo install worker-build --version '^0.10' --locked
+      - name: Run edge smoke test
+        run: .github/annotate.sh .github/edge-smoke.sh
+  github-actions-lint-and-scan:
+    permissions:
+      contents: read
+      pull-requests: write
+      security-events: write
+      actions: read
+    uses: dceoy/gha-for-devops/.github/workflows/github-actions-lint-and-scan.yml@0d6fc0e0b876aa0f0b8cdec5c1218eafdf651280  # v2.7.2
+  markdown-lint:
+    permissions:
+      contents: read
+    uses: dceoy/gha-for-devops/.github/workflows/markdown-lint.yml@0d6fc0e0b876aa0f0b8cdec5c1218eafdf651280  # v2.7.2
+  dependabot-auto-merge:
+    if: >
+      github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
+    needs:
+      - rust-package-lint-and-scan
+      - check
+      - edge-smoke
+      - github-actions-lint-and-scan
+      - markdown-lint
+    uses: dceoy/gha-for-devops/.github/workflows/dependabot-auto-merge.yml@0d6fc0e0b876aa0f0b8cdec5c1218eafdf651280  # v2.7.2
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: read
+      checks: read
+      statuses: read
+    with:
+      unconditional: true

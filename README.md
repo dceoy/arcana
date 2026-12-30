@@ -20,12 +20,12 @@ read them.
 
 ## Layout
 
-| Path | Purpose |
-| :--- | :--- |
-| `crates/arcana-core` | Envelope, MAC, DLQ record, header rules, edge configuration and retry math, without I/O |
-| `crates/arcana-edge` | Cloudflare Worker ingress |
-| `crates/arcana-agent` | LAN daemon; `src/queue.rs` holds every Queue HTTP API assumption |
-| `fixtures` | Synthetic signed envelopes and sanitized example configurations |
+| Path                  | Purpose                                                                                 |
+| :-------------------- | :-------------------------------------------------------------------------------------- |
+| `crates/arcana-core`  | Envelope, MAC, DLQ record, header rules, edge configuration and retry math, without I/O |
+| `crates/arcana-edge`  | Cloudflare Worker ingress                                                               |
+| `crates/arcana-agent` | LAN daemon; `src/queue.rs` holds every Queue HTTP API assumption                        |
+| `fixtures`            | Synthetic signed envelopes and sanitized example configurations                         |
 
 ## Configuration
 
