@@ -32,7 +32,6 @@ jobs:
       pull-requests: write
     uses: dceoy/gha-for-devops/.github/workflows/rust-package-lint-and-scan.yml@0d6fc0e0b876aa0f0b8cdec5c1218eafdf651280  # v2.7.2
     with:
-      use-osv-scanner: true  # off by default since v2.5.0
       # The workflow-level env does not reach a reusable workflow, so Cargo sets ARCANA_EDGE_CONFIG for build.rs.
       clippy-args: >-
         --config env.ARCANA_EDGE_CONFIG.value="fixtures/edge.ci.toml"
@@ -106,5 +105,3 @@ jobs:
       actions: read
       checks: read
       statuses: read
-    with:
-      unconditional: true

@@ -12,17 +12,17 @@ While any blocker is `None`, `run` and `validate --config` fail and name the mis
 The candidates below come from reading Cloudflare's public documentation source on 2026-12-30. They
 have not been checked against the live API and are not approved.
 
-| Baseline field | Blocks startup | Candidate | Still needed |
-| :--- | :--- | :--- | :--- |
-| `attempts_base` | Yes | None | The pull documentation does not say whether the first delivery reports `0` or `1` |
-| `push_result` | Yes | `Absent` | The documented example response is `{"success":true}`; capture a live response |
-| `max_supported_batch_size` | Yes | `100` | Choose a ceiling that also fits the memory budget; each entry may need about 776 KB |
-| `api_block_max_secs` | Yes | `300` | The API rate limit documentation says that exceeding the limit blocks all calls for five minutes, longer than the provisional 60 seconds |
-| `initial_delay_max_secs` | Yes | `0` | The edge sends an explicit zero delay, which is documented to override a queue-level default |
-| `effective_delay` | Yes | `PerMessageOverrides` | Documented for send and retry; confirm for HTTP pull |
-| `retry_convention` | No | None | The pull documentation suggests total deliveries, while other pages describe retries |
-| `terminal_delay` | No | None | Without it, retention sizing charges one more delay |
-| `extra_deliveries`, `extra_delays` | No | None | Without them, retention sizing is nominal and `validate` warns |
+| Baseline field                     | Blocks startup | Candidate             | Still needed                                                                                                                             |
+| :--------------------------------- | :------------- | :-------------------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
+| `attempts_base`                    | Yes            | None                  | The pull documentation does not say whether the first delivery reports `0` or `1`                                                        |
+| `push_result`                      | Yes            | `Absent`              | The documented example response is `{"success":true}`; capture a live response                                                           |
+| `max_supported_batch_size`         | Yes            | `100`                 | Choose a ceiling that also fits the memory budget; each entry may need about 776 KB                                                      |
+| `api_block_max_secs`               | Yes            | `300`                 | The API rate limit documentation says that exceeding the limit blocks all calls for five minutes, longer than the provisional 60 seconds |
+| `initial_delay_max_secs`           | Yes            | `0`                   | The edge sends an explicit zero delay, which is documented to override a queue-level default                                             |
+| `effective_delay`                  | Yes            | `PerMessageOverrides` | Documented for send and retry; confirm for HTTP pull                                                                                     |
+| `retry_convention`                 | No             | None                  | The pull documentation suggests total deliveries, while other pages describe retries                                                     |
+| `terminal_delay`                   | No             | None                  | Without it, retention sizing charges one more delay                                                                                      |
+| `extra_deliveries`, `extra_delays` | No             | None                  | Without them, retention sizing is nominal and `validate` warns                                                                           |
 
 These assumptions are not configurable. Changing one means changing code:
 
