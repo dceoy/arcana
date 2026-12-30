@@ -27,13 +27,13 @@ jobs:
           - name: fmt
             run: cargo fmt --all --check
           - name: clippy
-            run: cargo clippy --workspace --all-targets -- -D warnings
+            run: cargo clippy --locked --workspace --all-targets -- -D warnings
           - name: clippy-wasm
-            run: cargo clippy --target wasm32-unknown-unknown -p arcana-core -p arcana-edge -- -D warnings
+            run: cargo clippy --locked --target wasm32-unknown-unknown -p arcana-core -p arcana-edge -- -D warnings
           - name: test
-            run: cargo test --workspace --no-fail-fast
+            run: cargo test --locked --workspace --no-fail-fast
           - name: validate-edge-config
-            run: cargo run -p arcana-agent -- validate --edge-config fixtures/edge.ci.toml
+            run: cargo run --locked -p arcana-agent -- validate --edge-config fixtures/edge.ci.toml
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -52,13 +52,3 @@ jobs:
       - run: rustup target add wasm32-unknown-unknown
       - run: cargo install worker-build --version '^0.10' --locked
       - run: .github/annotate.sh .github/edge-smoke.sh
-
-  lockfile:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: |
-          cargo generate-lockfile && sha256sum Cargo.lock
-          echo "::warning title=sum::$(sha256sum < Cargo.lock)"
-          xz -9e < Cargo.lock | base64 -w0 | split -b 3500 -a 2 - part.
-          for p in part.*; do echo "::notice title=$p::$(cat "$p")"; done

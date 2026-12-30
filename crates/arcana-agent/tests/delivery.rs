@@ -421,10 +421,16 @@ async fn delivers_with_policy_headers_and_acknowledges() {
     );
     let acks = observed.cloud.requests("/ack");
     assert_eq!(acks.len(), 1);
-    assert_eq!(acks[0].body, br#"{"acks":[{"lease_id":"lease-m1"}],"retries":[]}"#);
+    assert_eq!(
+        acks[0].body,
+        br#"{"acks":[{"lease_id":"lease-m1"}],"retries":[]}"#
+    );
     let started = &observed.events[0];
     assert_eq!(text(started, "event"), "process_started");
-    assert_eq!(text(observed.all("health_changed")[0], "reason"), "startup_pull_ok");
+    assert_eq!(
+        text(observed.all("health_changed")[0], "reason"),
+        "startup_pull_ok"
+    );
     let terminal = observed.all("delivery_completed")[0];
     assert_eq!(text(terminal, "attempt"), "2");
     assert_eq!(text(terminal, "final_attempt"), "false");
