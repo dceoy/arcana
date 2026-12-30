@@ -1,0 +1,26 @@
+[package]
+name = "arcana-edge"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Cloudflare Worker that authenticates webhook requests and enqueues signed envelopes"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+arcana-core.workspace = true
+base64.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.2", features = ["js"] }
+worker = { version = "0.10", features = ["queue"] }
+
+[build-dependencies]
+arcana-core.workspace = true
+
+[lints]
+workspace = true
