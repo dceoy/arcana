@@ -1,0 +1,30 @@
+[workspace]
+members = ["crates/*"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.91"
+license-file = "LICENSE"
+repository = "https://github.com/dceoy/arcana"
+publish = false
+
+[workspace.dependencies]
+arcana-core = { path = "crates/arcana-core" }
+base64 = "0.22"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+# A panic must never leave a half-disposed delivery running: abort and let the lease expire.
+[profile.release]
+panic = "abort"
+lto = true
+codegen-units = 1
