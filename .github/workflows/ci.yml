@@ -17,6 +17,19 @@ env:
   ARCANA_EDGE_CONFIG: ${{ github.workspace }}/fixtures/edge.ci.toml
 
 jobs:
+  rust-package-lint-and-scan:
+    permissions:
+      contents: read
+      security-events: write
+      pull-requests: write
+    uses: dceoy/gha-for-devops/.github/workflows/rust-package-lint-and-scan.yml@0d6fc0e0b876aa0f0b8cdec5c1218eafdf651280 # v2.7.2
+    with:
+      # The workflow-level env does not reach a reusable workflow, so Cargo sets ARCANA_EDGE_CONFIG for build.rs.
+      clippy-args: >-
+        --config env.ARCANA_EDGE_CONFIG.value="fixtures/edge.ci.toml"
+        --config env.ARCANA_EDGE_CONFIG.relative=true
+        --locked --workspace --all-targets -- -D warnings
+
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -24,10 +37,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: fmt
-            run: cargo fmt --all --check
-          - name: clippy
-            run: cargo clippy --locked --workspace --all-targets -- -D warnings
           - name: clippy-wasm
             run: cargo clippy --locked --target wasm32-unknown-unknown -p arcana-core -p arcana-edge -- -D warnings
           - name: test
