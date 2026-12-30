@@ -141,13 +141,18 @@ fn seals_an_envelope_the_agent_accepts() {
         envelope.content_type.as_deref(),
         Some("Application/JSON; charset=utf-8")
     );
-    assert_eq!(envelope.headers, [("x-event-type".into(), "a".into())].into());
+    assert_eq!(
+        envelope.headers,
+        [("x-event-type".into(), "a".into())].into()
+    );
     assert_eq!(envelope.body, b"{\"a\":\"\\u0000\"}");
 
     let fallback = bearer().without("x-event-id").envelope();
     assert_eq!(fallback.idempotency_key, fallback.delivery_id);
     // Both rotation secrets are active.
-    bearer().header("authorization", "Bearer old-token").envelope();
+    bearer()
+        .header("authorization", "Bearer old-token")
+        .envelope();
 }
 
 #[test]
@@ -287,7 +292,11 @@ fn media_types_and_bearer_credentials() {
         ("content-encoding", "", unsupported),
         ("authorization", "bearer new-token", unauthorized),
         ("authorization", "Bearer  new-token", unauthorized),
-        ("authorization", "Bearer new-token, Bearer new-token", unauthorized),
+        (
+            "authorization",
+            "Bearer new-token, Bearer new-token",
+            unauthorized,
+        ),
         ("authorization", "Bearer new-toke", unauthorized),
         ("authorization", "Bearer ", unauthorized),
         // Another route's credential does not authenticate here.

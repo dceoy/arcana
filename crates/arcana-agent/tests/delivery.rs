@@ -4,9 +4,7 @@ use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use arcana_agent::baseline::{
-    AttemptsBase, Baseline, EffectiveDelay, PushResult, RetryConvention,
-};
+use arcana_agent::baseline::{AttemptsBase, Baseline, EffectiveDelay, PushResult, RetryConvention};
 use arcana_agent::config::{load, Config};
 use arcana_agent::delivery::Agent;
 use arcana_agent::observe::Log;
@@ -255,8 +253,14 @@ type Events = Arc<Mutex<Vec<Value>>>;
 
 fn agent(cloud: &Double, lan: &Double, configure: fn(&mut Config)) -> (Arc<Agent>, Events) {
     let source = CONFIG
-        .replace("https://billing.lan.internal", &format!("http://127.0.0.1:{}", lan.port))
-        .replace("[routes.billing-events]", "[routes.billing-events]\nallow_insecure_http = true")
+        .replace(
+            "https://billing.lan.internal",
+            &format!("http://127.0.0.1:{}", lan.port),
+        )
+        .replace(
+            "[routes.billing-events]",
+            "[routes.billing-events]\nallow_insecure_http = true",
+        )
         .replace("synthetic-account", "account")
         .replace("synthetic-primary", "primary")
         .replace("synthetic-dlq", "dlq");
@@ -285,7 +289,12 @@ fn agent(cloud: &Double, lan: &Double, configure: fn(&mut Config)) -> (Arc<Agent
     let events = Arc::new(Mutex::new(Vec::new()));
     let log = Log::new({
         let events = events.clone();
-        Box::new(move |line| events.lock().unwrap().push(parse(line.as_bytes(), 32).unwrap()))
+        Box::new(move |line| {
+            events
+                .lock()
+                .unwrap()
+                .push(parse(line.as_bytes(), 32).unwrap())
+        })
     })
     .unwrap();
     let base = format!("http://127.0.0.1:{}/v4", cloud.port);
@@ -390,7 +399,10 @@ async fn delivers_with_policy_headers_and_acknowledges() {
         ("authorization", &["value-of-BILLING_AUTHORIZATION"]),
         ("x-not-allowed", &[]),
         ("idempotency-key", &["evt_01JXYZ987654321"]),
-        ("x-arcana-delivery-id", &["01a2c43f-1c7b-7a1c-8f2d-4b2c8e6f0a12"]),
+        (
+            "x-arcana-delivery-id",
+            &["01a2c43f-1c7b-7a1c-8f2d-4b2c8e6f0a12"],
+        ),
         ("content-type", &["application/json; charset=utf-8"]),
         ("content-length", &["4"]),
     ] {
@@ -399,8 +411,14 @@ async fn delivers_with_policy_headers_and_acknowledges() {
     assert_eq!(request.header("host").len(), 1);
 
     let pull = &observed.cloud.requests("/pull")[0];
-    assert_eq!(pull.body, br#"{"batch_size":8,"visibility_timeout_ms":120000}"#);
-    assert_eq!(pull.header("authorization"), ["Bearer value-of-QUEUE_API_TOKEN"]);
+    assert_eq!(
+        pull.body,
+        br#"{"batch_size":8,"visibility_timeout_ms":120000}"#
+    );
+    assert_eq!(
+        pull.header("authorization"),
+        ["Bearer value-of-QUEUE_API_TOKEN"]
+    );
     let acks = observed.cloud.requests("/ack");
     assert_eq!(acks.len(), 1);
     assert_eq!(acks[0].body, br#"{"acks":[{"lease_id":"lease-m1"}],"retries":[]}"#);
@@ -432,9 +450,11 @@ async fn idempotency_key_and_conflicts_follow_route_policy() {
 
 #[tokio::test]
 async fn classifies_downstream_outcomes() {
-    let huge_header = format!("HTTP/1.1 200 OK\r\nx: {}\r\n\r\n", "a".repeat(70_000));
-    let permanent = |reason: &str, code: u16| format!("{reason} confirmed ack confirmed {code} false");
-    let transient = |reason: &str, code: &str| format!("{reason} null retry confirmed {code} false");
+    let huge_header = format!("HTTP/1.1 200 OK\r\nx: {}\r\n\r\n", "a".repeat(200_000));
+    let permanent =
+        |reason: &str, code: u16| format!("{reason} confirmed ack confirmed {code} false");
+    let transient =
+        |reason: &str, code: &str| format!("{reason} null retry confirmed {code} false");
     let network = transient("downstream_network_error", "null");
     let mut scenarios = tokio::task::JoinSet::new();
     for (lan, expected) in [
@@ -458,7 +478,10 @@ async fn classifies_downstream_outcomes() {
         (status(500), transient("downstream_5xx", "500")),
         (status(600), network.clone()),
         (status(99), network.clone()),
-        ("HTTP/1.1 101 X\r\nconnection: upgrade\r\nupgrade: x\r\n\r\n".into(), network.clone()),
+        (
+            "HTTP/1.1 101 X\r\nconnection: upgrade\r\nupgrade: x\r\n\r\n".into(),
+            network.clone(),
+        ),
         ("HTTP/1.1 100 Continue\r\n\r\n".into(), network.clone()),
         ("garbage\r\n\r\n".into(), network.clone()),
         (String::new(), network.clone()),
@@ -478,7 +501,11 @@ async fn classifies_downstream_outcomes() {
             assert_eq!(observed.terminal(), expected, "{label}");
             assert_eq!(observed.lan.requests("").len(), 1, "{label}");
             let pushes = observed.cloud.requests("/dlq/messages").len();
-            assert_eq!(pushes, usize::from(expected.contains("confirmed ack")), "{label}");
+            assert_eq!(
+                pushes,
+                usize::from(expected.contains("confirmed ack")),
+                "{label}"
+            );
         });
     }
     scenarios.join_all().await;
@@ -518,10 +545,30 @@ async fn poison_messages_reach_the_dlq_without_a_downstream_call() {
             false,
             "null",
         ),
-        (entry("m1", &oversized), "envelope_policy_violation", true, "billing-events"),
-        (entry("m1", &forged), "invalid_envelope_mac", false, "billing-events"),
-        (entry("m1", &unknown_route), "unknown_route", true, "missing"),
-        (typed_entry("m1", "json", "\"e30=\""), "malformed_envelope", false, "null"),
+        (
+            entry("m1", &oversized),
+            "envelope_policy_violation",
+            true,
+            "billing-events",
+        ),
+        (
+            entry("m1", &forged),
+            "invalid_envelope_mac",
+            false,
+            "billing-events",
+        ),
+        (
+            entry("m1", &unknown_route),
+            "unknown_route",
+            true,
+            "missing",
+        ),
+        (
+            typed_entry("m1", "json", "\"e30=\""),
+            "malformed_envelope",
+            false,
+            "null",
+        ),
     ] {
         let observed = run(Scenario {
             pulls: vec![pull_response(&[entry])],
@@ -541,7 +588,11 @@ async fn poison_messages_reach_the_dlq_without_a_downstream_call() {
         assert_eq!(text(&record, "failure_reason"), reason);
         assert_eq!(text(&record, "original_queue_message_id"), "m1");
         assert_eq!(text(&record, "envelope") != "null", semantic, "{reason}");
-        assert_eq!(text(&record, "raw_body_base64") == "null", semantic, "{reason}");
+        assert_eq!(
+            text(&record, "raw_body_base64") == "null",
+            semantic,
+            "{reason}"
+        );
     }
 }
 
@@ -550,7 +601,13 @@ async fn dlq_push_failures_never_acknowledge() {
     let mut scenarios = tokio::task::JoinSet::new();
     let truncated = "HTTP/1.1 200 OK\r\ncontent-length: 99\r\n\r\n{".to_string();
     for (pushes, outcome, action, calls, reasons) in [
-        (vec![status(503)], "confirmed", "ack", 2, "queue_server_error"),
+        (
+            vec![status(503)],
+            "confirmed",
+            "ack",
+            2,
+            "queue_server_error",
+        ),
         (
             vec![status(503), status(429)],
             "ambiguous",
@@ -566,10 +623,34 @@ async fn dlq_push_failures_never_acknowledge() {
             "queue_rate_limited queue_unexpected_4xx",
         ),
         (vec![status(403)], "failed", "retry", 1, "queue_auth_failed"),
-        (vec![status(404)], "failed", "retry", 1, "queue_unexpected_4xx"),
-        (vec![status(201)], "ambiguous", "retry", 1, "queue_invalid_response"),
-        (vec![status(302)], "ambiguous", "retry", 1, "queue_invalid_response"),
-        (vec![json(r#"{"success":false}"#)], "failed", "retry", 1, "queue_app_error"),
+        (
+            vec![status(404)],
+            "failed",
+            "retry",
+            1,
+            "queue_unexpected_4xx",
+        ),
+        (
+            vec![status(201)],
+            "ambiguous",
+            "retry",
+            1,
+            "queue_invalid_response",
+        ),
+        (
+            vec![status(302)],
+            "ambiguous",
+            "retry",
+            1,
+            "queue_invalid_response",
+        ),
+        (
+            vec![json(r#"{"success":false}"#)],
+            "failed",
+            "retry",
+            1,
+            "queue_app_error",
+        ),
         // This baseline expects no `result` member.
         (
             vec![json(r#"{"success":true,"result":{}}"#)],
@@ -585,8 +666,20 @@ async fn dlq_push_failures_never_acknowledge() {
             1,
             "queue_invalid_response",
         ),
-        (vec![truncated], "ambiguous", "retry", 1, "queue_transport_error"),
-        (vec![String::new()], "ambiguous", "retry", 1, "queue_transport_error"),
+        (
+            vec![truncated],
+            "ambiguous",
+            "retry",
+            1,
+            "queue_transport_error",
+        ),
+        (
+            vec![String::new()],
+            "ambiguous",
+            "retry",
+            1,
+            "queue_transport_error",
+        ),
     ] {
         scenarios.spawn(async move {
             let label = format!("{pushes:?}");
@@ -601,7 +694,11 @@ async fn dlq_push_failures_never_acknowledge() {
                 format!("downstream_permanent_4xx {outcome} {action} confirmed 400 false"),
                 "{label}"
             );
-            assert_eq!(observed.cloud.requests("/dlq/messages").len(), calls, "{label}");
+            assert_eq!(
+                observed.cloud.requests("/dlq/messages").len(),
+                calls,
+                "{label}"
+            );
             let errors: Vec<_> = observed
                 .all("queue_api_error")
                 .iter()
@@ -621,16 +718,51 @@ async fn lease_operation_failures() {
     let mut scenarios = tokio::task::JoinSet::new();
     for (acks, lease, anomaly, calls) in [
         (vec![status(500)], "confirmed", None, 2),
-        (vec![status(500), status(500)], "unresolved", Some("lease_unresolved"), 2),
-        (vec![status(429), String::new()], "ambiguous", Some("ack_ambiguous"), 2),
+        (
+            vec![status(500), status(500)],
+            "unresolved",
+            Some("lease_unresolved"),
+            2,
+        ),
+        (
+            vec![status(429), String::new()],
+            "ambiguous",
+            Some("ack_ambiguous"),
+            2,
+        ),
         (vec![status(404)], "unresolved", Some("lease_unresolved"), 1),
         (vec![status(401)], "unresolved", Some("lease_unresolved"), 1),
         (vec![result("")], "unresolved", Some("lease_unresolved"), 1),
-        (vec![result(r#""ackCount":"1""#)], "unresolved", Some("lease_unresolved"), 1),
-        (vec![result(r#""ackCount":1,"warnings":{}"#)], "unresolved", Some("lease_unresolved"), 1),
-        (vec![result(r#""ackCount":1,"warnings":[]"#)], "confirmed", None, 1),
-        (vec![result(r#""ackCount":0"#)], "ambiguous", Some("ack_partial_or_warning"), 1),
-        (vec![result(r#""ackCount":2"#)], "ambiguous", Some("ack_partial_or_warning"), 1),
+        (
+            vec![result(r#""ackCount":"1""#)],
+            "unresolved",
+            Some("lease_unresolved"),
+            1,
+        ),
+        (
+            vec![result(r#""ackCount":1,"warnings":{}"#)],
+            "unresolved",
+            Some("lease_unresolved"),
+            1,
+        ),
+        (
+            vec![result(r#""ackCount":1,"warnings":[]"#)],
+            "confirmed",
+            None,
+            1,
+        ),
+        (
+            vec![result(r#""ackCount":0"#)],
+            "ambiguous",
+            Some("ack_partial_or_warning"),
+            1,
+        ),
+        (
+            vec![result(r#""ackCount":2"#)],
+            "ambiguous",
+            Some("ack_partial_or_warning"),
+            1,
+        ),
         (
             vec![result(r#""ackCount":1,"warnings":["w"]"#)],
             "ambiguous",
@@ -672,7 +804,10 @@ async fn lease_auth_failure_stops_pulling_until_restart() {
     // The second message was never pulled although it was waiting.
     assert_eq!(observed.cloud.requests("/pull").len(), 1);
     let health = observed.all("health_changed");
-    assert_eq!(text(health.last().unwrap(), "reason"), "primary_ack_auth_failed");
+    assert_eq!(
+        text(health.last().unwrap(), "reason"),
+        "primary_ack_auth_failed"
+    );
 }
 
 #[tokio::test]
@@ -767,7 +902,11 @@ async fn invalid_pull_responses_dispatch_nothing_and_back_off() {
 #[tokio::test]
 async fn insufficient_lease_retries_or_abandons_without_dispatching() {
     for (lease_secs, expected, anomalies) in [
-        (54, "lease_budget_insufficient null retry confirmed null null", vec![]),
+        (
+            54,
+            "lease_budget_insufficient null retry confirmed null null",
+            vec![],
+        ),
         (
             9,
             "lease_budget_insufficient null none skipped null null",
@@ -814,10 +953,21 @@ async fn shutdown_interrupts_a_hanging_dispatch_at_the_deadline() {
         ..Scenario::default()
     })
     .await;
-    assert_eq!(observed.terminal(), "shutdown_drain null none skipped null null");
+    assert_eq!(
+        observed.terminal(),
+        "shutdown_drain null none skipped null null"
+    );
     assert!(observed.cloud.requests("/ack").is_empty());
-    assert!(observed.drain >= Duration::from_millis(300), "{:?}", observed.drain);
-    assert!(observed.drain < Duration::from_millis(1_500), "{:?}", observed.drain);
+    assert!(
+        observed.drain >= Duration::from_millis(300),
+        "{:?}",
+        observed.drain
+    );
+    assert!(
+        observed.drain < Duration::from_millis(1_500),
+        "{:?}",
+        observed.drain
+    );
 }
 
 #[tokio::test]
@@ -887,7 +1037,10 @@ async fn success_during_shutdown_without_budget_for_the_acknowledgment() {
         ..Scenario::default()
     })
     .await;
-    assert_eq!(observed.terminal(), "shutdown_drain null none skipped 200 true");
+    assert_eq!(
+        observed.terminal(),
+        "shutdown_drain null none skipped 200 true"
+    );
     assert_eq!(observed.anomalies(), ["lease_budget_exhausted"]);
     assert!(observed.cloud.requests("/ack").is_empty());
 }
@@ -902,10 +1055,8 @@ async fn untouched_messages_yield_to_shutdown_and_auth_stop() {
             (true, "auth_stop_abandoned null none skipped null null", 0),
         ] {
             let lan = Double::start(|_| OK.into()).await;
-            let cloud = Double::start(|_| {
-                json(r#"{"success":true,"result":{"retryCount":1}}"#)
-            })
-            .await;
+            let cloud =
+                Double::start(|_| json(r#"{"success":true,"result":{"retryCount":1}}"#)).await;
             let (agent, events) = agent(&cloud, &lan, |c| {
                 c.queue.api_timeout = Duration::from_millis(100);
             });

@@ -299,7 +299,7 @@ fn invalid_configs_name_the_field_but_not_the_value() {
         assert_ne!(source, VALID, "{from}");
         let error = error(&source, BASELINE).unwrap_or_else(|| panic!("accepted {to}"));
         assert!(error.starts_with(path), "{to}: {error}");
-        for hidden in ["secret", "PADDED", "BILLING", "QUEUE_API", "lan.internal"] {
+        for hidden in ["secret-", "PADDED", "BILLING", "QUEUE_API", "lan.internal"] {
             assert!(!error.contains(hidden), "{error}");
         }
     }

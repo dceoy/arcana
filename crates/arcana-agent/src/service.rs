@@ -188,3 +188,26 @@ fn stale_after(config: &Config) -> Duration {
     (queue.poll_interval * 6).max(queue.poll_interval + block + 2 * queue.api_timeout)
         + Duration::from_secs(pacing.as_millis().div_ceil(1_000) as u64)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::baseline::{AttemptsBase, Baseline, EffectiveDelay, PushResult};
+
+    #[test]
+    fn staleness_threshold_at_defaults() {
+        let baseline = Baseline {
+            attempts_base: Some(AttemptsBase::One),
+            push_result: Some(PushResult::Absent),
+            max_supported_batch_size: Some(100),
+            api_block_max_secs: Some(60),
+            initial_delay_max_secs: Some(0),
+            effective_delay: Some(EffectiveDelay::PerMessageOverrides),
+            ..Baseline::default()
+        };
+        let source = include_str!("../../../fixtures/agent.ci.toml");
+        let env = |_: &str| Some("synthetic".to_string());
+        let config = crate::config::load(source, &env, baseline).unwrap().config;
+        assert_eq!(stale_after(&config), Duration::from_secs(101));
+    }
+}

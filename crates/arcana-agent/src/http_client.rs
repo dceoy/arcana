@@ -18,7 +18,8 @@ use tokio_rustls::TlsConnector;
 
 use crate::target::Target;
 
-/// Bounds the read buffer that holds each response head, interim responses included.
+/// Bounds the read buffer that holds each response head, interim responses included. The check runs
+/// between reads, so a head may exceed it by the size of the last read, which it also bounds.
 pub const MAX_RESPONSE_HEAD_BYTES: usize = 65_536;
 
 /// The transport failed; whether the request may have been transmitted is tracked by the caller.
