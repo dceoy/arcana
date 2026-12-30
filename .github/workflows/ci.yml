@@ -16,20 +16,25 @@ env:
   CARGO_TERM_COLOR: never
 
 jobs:
-  rust:
+  check:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: fmt
+            run: cargo fmt --all --check
+          - name: clippy
+            run: cargo clippy --workspace --all-targets -- -D warnings
+          - name: clippy-wasm
+            run: cargo clippy --target wasm32-unknown-unknown -p arcana-core -- -D warnings
+          - name: test
+            run: cargo test --workspace --no-fail-fast
+    name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: rustup component add clippy rustfmt && rustup target add wasm32-unknown-unknown
-      - run: cargo fmt --all --check
-      - if: ${{ !cancelled() }}
-        run: cargo clippy --workspace --all-targets -- -D warnings
-      - if: ${{ !cancelled() }}
-        run: cargo test --workspace --no-fail-fast
-      - if: ${{ !cancelled() }}
-        run: cargo clippy --target wasm32-unknown-unknown -p arcana-core -- -D warnings
-      - if: ${{ !cancelled() }}
-        run: cat Cargo.lock
+      - run: .github/annotate.sh ${{ matrix.run }}
