@@ -9,9 +9,9 @@ publish.workspace = true
 
 [dependencies]
 base64.workspace = true
-hmac = "0.12"
+hmac = "0.13"
 serde.workspace = true
-sha2 = "0.10"
+sha2 = "0.11"
 subtle = "2"
 toml.workspace = true
 

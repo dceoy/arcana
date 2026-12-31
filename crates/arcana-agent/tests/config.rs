@@ -218,7 +218,7 @@ fn invalid_configs_name_the_field_but_not_the_value() {
         ),
         (
             in_queue("retention_safety_margin_secs = 18446744073709551615"),
-            "invalid TOML",
+            "queue.message_retention_secs",
         ),
         (
             in_queue("retention_safety_margin_secs = 9223372036854775807"),

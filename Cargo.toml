@@ -12,9 +12,9 @@ publish = false
 
 [workspace.dependencies]
 arcana-core = { path = "crates/arcana-core" }
-base64 = "0.22"
+base64 = "0.23"
 serde = { version = "1", features = ["derive"] }
-toml = "0.8"
+toml = "1.2"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
